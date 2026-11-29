@@ -2,7 +2,7 @@ name: Opdater benzinpris og nettarif
 
 on:
   schedule:
-    - cron: "*/15 * * * *"   # hvert kvarter (GitHub kan forsinke lidt)
+    - cron: "7,22,37,52 * * * *"   # hvert kvarter, på skæve minutter (GitHub kan forsinke lidt)
   workflow_dispatch:          # kan også startes manuelt fra fanen Actions
 
 permissions:
