@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Henter benzinpriser (OK Skjern) og nettarif (Tarm Elværk Net, C-kunde)
+"""Henter benzinpriser (OK Skjern), aktiekurser og nettarif (Tarm Elværk Net, C-kunde)
 og skriver data.json. Køres af GitHub Actions hvert kvarter.
 Kun Pythons standardbibliotek bruges."""
 import json, os, sys, urllib.request, urllib.parse
@@ -53,6 +53,36 @@ def benzin():
     return out
 
 
+AKTIER = [("RILBA.CO", "Ringkjøbing Landbobank"), ("NDA-DK.CO", "Nordea")]
+BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"}
+
+
+def aktier():
+    out = []
+    for sym, navn in AKTIER:
+        j = None
+        for host in ("query1", "query2"):
+            try:
+                j = get(f"https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=1d&interval=15m", BROWSER)
+                break
+            except Exception:
+                continue
+        if j is None:
+            raise RuntimeError(f"Kunne ikke hente {sym}")
+        r = j["chart"]["result"][0]
+        m = r["meta"]
+        luk = ((r.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+        out.append({
+            "navn": navn,
+            "symbol": sym,
+            "kurs": m["regularMarketPrice"],
+            "forrige": m.get("chartPreviousClose") or m.get("previousClose"),
+            "tid": datetime.fromtimestamp(m["regularMarketTime"], timezone.utc).isoformat(timespec="seconds"),
+            "kurve": [round(c, 2) for c in luk if c is not None],
+        })
+    return out
+
+
 def tarif():
     flt = json.dumps({"ChargeOwner": ["Tarm Elværk Net A/S"], "ChargeTypeCode": ["TEV-NT-01T"]})
     url = ("https://api.energidataservice.dk/dataset/DatahubPricelist?limit=12&sort=ValidFrom%20desc&filter="
@@ -78,6 +108,10 @@ def main():
         new["benzin"] = benzin()
     except Exception as e:
         fejl.append(f"OK: {e}")
+    try:
+        new["aktier"] = aktier()
+    except Exception as e:
+        fejl.append(f"aktier: {e}")
     try:
         new["nettarif"] = tarif()
     except Exception as e:
