@@ -318,7 +318,7 @@ $('refresh').addEventListener('click', refreshAll);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 9e5) refreshAll(); });
 window.addEventListener('pageshow', e => { if (e.persisted) refreshAll(); });
 setInterval(tick, 1000);
-setInterval(() => { if (spot.length) renderEl(); }, 60000); // ny time = ny "nu"-pris
+setInterval(() => { if (quarters.length) renderEl(); }, 60000); // ny time = ny "nu"-pris
 tick();
 refreshAll();
 }
