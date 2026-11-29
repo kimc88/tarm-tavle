@@ -61,6 +61,12 @@ h2{margin:0 0 4px;font-size:17px;font-weight:700;color:var(--dim)}
 .days .rng{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3))}
 .fuel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin-top:12px;font-variant-numeric:tabular-nums}
 .fuel span:nth-child(even){text-align:right;font-weight:700;white-space:nowrap}
+.stocks{display:grid;gap:14px;margin-top:10px}
+.stock{display:grid;grid-template-columns:minmax(0,1fr) 96px auto;align-items:center;gap:12px}
+.stock .n{font-weight:700;line-height:1.25}.stock .s{display:block;color:var(--dim);font-size:13px;font-weight:400}
+.stock svg{width:96px;height:36px;display:block}
+.stock .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.stock .v b{display:block;font-family:"Red Hat Display",system-ui,sans-serif;font-size:22px;font-weight:800}
+.up{color:#5fd38d}.down{color:#ff8a7a}.flat{color:var(--dim)}
 .err{color:#ffb3a8;font-size:14px;margin-top:8px}
 details{margin-top:clamp(14px,2vw,22px);color:var(--dim);font-size:14px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
@@ -110,6 +116,13 @@ a{color:var(--c2)}
         <div class="fuel" id="fu-list"></div>
         <div class="err" id="fu-err" hidden></div>
       </section>
+
+      <section class="card" aria-labelledby="ak-h">
+        <h2 id="ak-h">Aktier</h2>
+        <div class="stocks" id="ak-list"></div>
+        <p class="sub" id="ak-st"></p>
+        <div class="err" id="ak-err" hidden></div>
+      </section>
     </div>
   </main>
 
@@ -119,7 +132,7 @@ a{color:var(--c2)}
       <label>Elprodukt <select id="s-prod"><option value="samstrom_ren_spot">Samstrøm REN SPOT</option><option value="samstrom_ren_spot-klimavenlig">Samstrøm REN SPOT Grøn profil</option><option value="samstrom_ren_spar">Samstrøm REN SPAR</option><option value="samstrom_ren_spar-klimavenlig">Samstrøm REN SPAR Grøn profil</option></select></label>
     </div>
     <p>Elprisen er den fulde pris pr. kWh for en husstand (C-kunde) i Tarm Elværk Nets område: spotpris (DK1), elselskabets tillæg, Tarm Elværk Nets nettarif, Energinets tariffer, elafgift og 25 % moms. Faste abonnementer pr. måned er ikke med, da de ikke afhænger af, hvornår strømmen bruges. Søjlerne viser timens gennemsnit; det store tal er det aktuelle kvarter.</p>
-    <p>Kilder: <a href="https://stromligning.dk">Strømligning</a> (fuld elpris), <a href="https://www.elprisenligenu.dk">elprisenligenu.dk</a> og <a href="https://www.energidataservice.dk">Energi Data Service</a> (reserve), <a href="https://www.ok.dk">OK</a> (benzin, OK Skjern), <a href="https://open-meteo.com">Open-Meteo</a> med DMI's HARMONIE-model (vejr).</p>
+    <p>Kilder: <a href="https://stromligning.dk">Strømligning</a> (fuld elpris), <a href="https://www.elprisenligenu.dk">elprisenligenu.dk</a> og <a href="https://www.energidataservice.dk">Energi Data Service</a> (reserve), <a href="https://www.ok.dk">OK</a> (benzin, OK Skjern), <a href="https://finance.yahoo.com">Yahoo Finance</a> (aktiekurser, ca. 15 min. forsinket), <a href="https://open-meteo.com">Open-Meteo</a> med DMI's HARMONIE-model (vejr).</p>
   </details>
 </div>
 
@@ -279,6 +292,7 @@ async function loadData(){
   const d = await getJSON('data.json?t=' + Date.now());
   if (Array.isArray(d.nettarif) && d.nettarif.length) tariffs = d.nettarif;
   const st = (d.benzin || [])[0];
+  renderStocks(d.aktier || []); $('ak-err').hidden = true;
   if (!st) throw new Error('ingen benzinpris');
   const p = st.priser || {};
   $('fu-now').innerHTML = `${kr(+p['Blyfri 95'])}<span class="unit">kr/l</span>`;
@@ -286,6 +300,26 @@ async function loadData(){
   $('fu-st').textContent = `${st.station}, ${st.by}` + (t ? `. Pris fra ${new Intl.DateTimeFormat('da-DK', {timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).format(t).replace(/(\d{2})\.(\d{2})$/, '$1:$2')}` : '');
   $('fu-list').innerHTML = Object.entries(p).filter(([n]) => n !== 'Blyfri 95')
     .map(([n, v]) => `<span>${esc(n)}</span><span>${kr(+v)} kr/l</span>`).join('');
+}
+
+function spark(pts, ref, cls){
+  if (pts.length < 2) return '<svg viewBox="0 0 96 36" aria-hidden="true"></svg>';
+  const all = pts.concat(ref ? [ref] : []), lo = Math.min(...all), hi = Math.max(...all), sp = hi - lo || 1;
+  const x = i => (i / (pts.length - 1) * 94 + 1).toFixed(1), y = v => (34 - (v - lo) / sp * 32).toFixed(1);
+  const col = cls === 'up' ? '#5fd38d' : cls === 'down' ? '#ff8a7a' : '#a9b3dd';
+  return `<svg viewBox="0 0 96 36" aria-hidden="true">${ref ? `<line x1="0" x2="96" y1="${y(ref)}" y2="${y(ref)}" stroke="#a9b3dd" stroke-width="1" stroke-dasharray="2 3" opacity=".6"/>` : ''}<polyline points="${pts.map((v, i) => x(i) + ',' + y(v)).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+
+function renderStocks(list){
+  if (!list.length) { $('ak-list').innerHTML = ''; $('ak-st').textContent = 'Kurserne hentes ved næste opdatering.'; return; }
+  $('ak-list').innerHTML = list.map(a => {
+    const k = +a.kurs, f = +a.forrige, ch = f ? (k - f) / f * 100 : 0;
+    const cls = ch > 0.005 ? 'up' : ch < -0.005 ? 'down' : 'flat';
+    const sign = ch > 0.005 ? '+' : ch < -0.005 ? '−' : '';
+    return `<div class="stock"><span class="n">${esc(a.navn)}<span class="s">${esc(String(a.symbol).replace('.CO', '').replace('-DK', ' DK'))}</span></span>${spark((a.kurve || []).map(Number), f, cls)}<span class="v"><b>${kr(k)} kr</b><span class="${cls}">${sign}${kr(Math.abs(ch))} %</span></span></div>`;
+  }).join('');
+  const t = list[0].tid ? new Date(list[0].tid) : null;
+  $('ak-st').textContent = t ? 'Seneste handel ' + new Intl.DateTimeFormat('da-DK', {timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).format(t).replace(/(\d{2})\.(\d{2})$/, '$1:$2') + '. Ændring i forhold til forrige lukkekurs.' : '';
 }
 
 async function run(fn, errId){
