@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tarm-tavlen">
+<meta name="theme-color" content="#0b1433">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Tarm-tavlen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  rolig infotavle til køkkenbordet: tre tal, læsbare på afstand
+   IDEA   en vejrkort-tavle: farveskalaen kold→varm bærer både elpris og temperatur
+   PICTURE elprisens næste 8 timer som brede farvede søjler, nu-prisen stor
+   COLOUR+TYPE navy grund, skala blå→turkis→gul→rød; Red Hat Display 800 + Red Hat Text
+   LAYOUT iPad: elpris bred til venstre, vejr og benzin stablet til højre; telefon: én kolonne */
+:root{--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1ff;--dim:#a9b3dd;--c1:#3b4fd8;--c2:#4fc1c6;--c3:#f7e463;--c4:#e8452c;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-font-smoothing:antialiased}
+h1,h2,.big{font-family:"Red Hat Display",system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;margin-bottom:clamp(14px,2.4vw,26px)}
+h1{margin:0;font-size:clamp(28px,4.4vw,44px);font-weight:800;line-height:1.05}
+.clock{font-family:"Red Hat Display";font-weight:700;font-size:clamp(28px,4.4vw,44px);line-height:1.05;font-variant-numeric:tabular-nums}
+.meta{color:var(--dim);font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(12px,1.8vw,20px)}
+.side{display:grid;gap:clamp(12px,1.8vw,20px);align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.2vw,26px)}
+h2{margin:0 0 4px;font-size:17px;font-weight:700;color:var(--dim)}
+.big{font-weight:800;font-size:clamp(44px,7vw,72px);line-height:1;white-space:nowrap}
+.unit{font-size:.36em;font-weight:500;color:var(--dim);margin-left:6px}
+.sub{color:var(--dim);font-size:15px;margin:6px 0 0}
+.bars{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:7px}
+.bars li{display:grid;grid-template-columns:4.6em minmax(0,1fr) 5.4em;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.bars .t{color:var(--dim);font-size:15px;white-space:nowrap}
+.bars .p{text-align:right;font-weight:700;white-space:nowrap}
+.track{height:30px;border-radius:8px;background:#0e1838;overflow:hidden}
+.fill{height:100%;border-radius:8px;transition:width .6s ease}
+.bars li.now .t,.bars li.now .p{color:var(--ink);font-weight:700}
+.bars li.now .track{outline:2px solid var(--ink);outline-offset:2px}
+.legend{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:13px;color:var(--dim)}
+.legend i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4))}
+.wx-now{display:flex;align-items:center;gap:16px}
+.wx-now svg{width:76px;height:76px;flex:none}
+.hours{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:16px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+.hours svg,.days svg{width:30px;height:30px;display:block;margin:2px auto}
+.hours .h{color:var(--dim)}.hours b{display:block;font-size:16px}
+.rain{color:var(--c2);font-size:13px;white-space:nowrap}
+.days{display:grid;gap:2px;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.days div{display:grid;grid-template-columns:4.2em 34px minmax(0,1fr) auto;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-size:15px}
+.days .rng{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3))}
+.fuel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin-top:12px;font-variant-numeric:tabular-nums}
+.fuel span:nth-child(even){text-align:right;font-weight:700;white-space:nowrap}
+.err{color:#ffb3a8;font-size:14px;margin-top:8px}
+details{margin-top:clamp(14px,2vw,22px);color:var(--dim);font-size:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.set{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:6px 0 12px}
+label{display:flex;gap:8px;align-items:center}
+input,select{font:16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px}
+input[type=number]{width:6.5em}
+a{color:var(--c2)}
+.skel{opacity:.55}
+@media(min-width:821px){.track{height:44px}.bars{gap:10px}}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){header>div:last-child{text-align:left!important;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}header>div:last-child .meta{justify-content:flex-end}}
+@media(max-width:420px){.bars li{grid-template-columns:3.9em minmax(0,1fr) 4.9em;gap:8px}.hours{grid-template-columns:repeat(4,minmax(0,1fr))}.hours>div:nth-child(n+5){display:none}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Tarm lige nu</h1><div class="meta"><span id="upd">Henter data …</span></div></div>
+    <div style="text-align:right"><div class="clock" id="clock">--:--</div><div class="meta" style="justify-content:flex-end"><span id="date"></span><button id="refresh" type="button">Opdater</button></div></div>
+  </header>
+
+  <main class="grid">
+    <section class="card" aria-labelledby="el-h">
+      <h2 id="el-h">Elpris nu, alt inkluderet</h2>
+      <div class="big" id="el-now">–<span class="unit">kr/kWh</span></div>
+      <p class="sub" id="el-sum">Næste 8 timer, Tarm Elværk</p>
+      <ul class="bars" id="el-bars"></ul>
+      <div class="legend"><span>Billig</span><i></i><span>Dyr</span></div>
+      <div class="err" id="el-err" hidden></div>
+    </section>
+
+    <div class="side">
+      <section class="card" aria-labelledby="wx-h">
+        <h2 id="wx-h">Vejret i Tarm (DMI)</h2>
+        <div class="wx-now"><span id="wx-icon"></span><div><div class="big" id="wx-temp">–</div><p class="sub" id="wx-desc"></p></div></div>
+        <div class="hours" id="wx-hours"></div>
+        <div class="days" id="wx-days"></div>
+        <div class="err" id="wx-err" hidden></div>
+      </section>
+
+      <section class="card" aria-labelledby="fu-h">
+        <h2 id="fu-h">Benzin, Blyfri 95 hos OK Skjern</h2>
+        <div class="big" id="fu-now">–<span class="unit">kr/l</span></div>
+        <p class="sub" id="fu-st"></p>
+        <div class="fuel" id="fu-list"></div>
+        <div class="err" id="fu-err" hidden></div>
+      </section>
+    </div>
+  </main>
+
+  <details>
+    <summary>Indstillinger og kilder</summary>
+    <div class="set">
+      <label>Elprodukt <select id="s-prod"><option value="samstrom_ren_spot">Samstrøm REN SPOT</option><option value="samstrom_ren_spot-klimavenlig">Samstrøm REN SPOT Grøn profil</option><option value="samstrom_ren_spar">Samstrøm REN SPAR</option><option value="samstrom_ren_spar-klimavenlig">Samstrøm REN SPAR Grøn profil</option></select></label>
+    </div>
+    <p>Elprisen er den fulde pris pr. kWh for en husstand (C-kunde) i Tarm Elværk Nets område: spotpris (DK1), elselskabets tillæg, Tarm Elværk Nets nettarif, Energinets tariffer, elafgift og 25 % moms. Faste abonnementer pr. måned er ikke med, da de ikke afhænger af, hvornår strømmen bruges. Søjlerne viser timens gennemsnit; det store tal er det aktuelle kvarter.</p>
+    <p>Kilder: <a href="https://stromligning.dk">Strømligning</a> (fuld elpris), <a href="https://www.elprisenligenu.dk">elprisenligenu.dk</a> og <a href="https://www.energidataservice.dk">Energi Data Service</a> (reserve), <a href="https://www.ok.dk">OK</a> (benzin, OK Skjern), <a href="https://open-meteo.com">Open-Meteo</a> med DMI's HARMONIE-model (vejr).</p>
+  </details>
+</div>
+
+<script>
+{
+const TZ = 'Europe/Copenhagen';
+const LAT = 55.80, LON = 8.49;
+const MOMS = 1.25, ELAFGIFT = 0.008;
+const energinet = d => d.getFullYear() >= 2027 ? 0.105 : 0.115;
+let tariffs = [
+  {fra:'2027-04-01',til:'2027-07-01',kr:[...Array(6).fill(.0665),...Array(11).fill(.0998),...Array(4).fill(.2594),...Array(3).fill(.0998)]},
+  {fra:'2026-10-01',til:'2027-04-01',kr:[...Array(6).fill(.0665),...Array(11).fill(.1995),...Array(4).fill(.5986),...Array(3).fill(.1995)]}
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kr = (v, d = 2) => v.toLocaleString('da-DK', {minimumFractionDigits: d, maximumFractionDigits: d});
+const store = { get(k, f){ try { const v = localStorage.getItem(k); return v === null ? f : v; } catch { return f; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
+const parts = (d, o) => Object.fromEntries(new Intl.DateTimeFormat('da-DK', {timeZone: TZ, ...o}).formatToParts(d).map(p => [p.type, p.value]));
+const localYMD = d => { const p = parts(d, {year:'numeric', month:'2-digit', day:'2-digit'}); return `${p.year}-${p.month}-${p.day}`; };
+const localHour = d => +parts(d, {hour:'2-digit', hourCycle:'h23'}).hour;
+const hm = d => new Intl.DateTimeFormat('da-DK', {timeZone: TZ, hour:'2-digit', minute:'2-digit'}).format(d).replace('.', ':');
+
+function scale(t){ // 0..1 -> farve på skalaen blå, turkis, gul, rød
+  const s = [[59,79,216],[79,193,198],[247,228,99],[232,69,44]];
+  t = Math.max(0, Math.min(1, t)) * 3; const i = Math.min(2, Math.floor(t)), f = t - i;
+  const c = s[i].map((v, k) => Math.round(v + (s[i + 1][k] - v) * f));
+  return `rgb(${c})`;
+}
+
+function tariffFor(d){
+  const day = localYMD(d), h = localHour(d);
+  const p = tariffs.find(x => x.fra <= day && day < x.til);
+  return p ? p.kr[h] : tariffs[tariffs.length - 1].kr[h];
+}
+
+const PRODUCTS = {
+  samstrom_ren_spot: ['Samstrøm REN SPOT', 0.056],
+  'samstrom_ren_spot-klimavenlig': ['Samstrøm REN SPOT Grøn profil', 0.08],
+  samstrom_ren_spar: ['Samstrøm REN SPAR', 0],
+  'samstrom_ren_spar-klimavenlig': ['Samstrøm REN SPAR Grøn profil', 0.024]
+};
+const product = () => { const id = store.get('product', 'samstrom_ren_spot'); return PRODUCTS[id] ? id : 'samstrom_ren_spot'; };
+
+async function getJSON(url){
+  const r = await fetch(url, {cache: 'no-store'});
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+// Fuld pris pr. kvarter fra Strømligning: spot + elselskabets tillæg + nettarif + Energinet + elafgift + moms
+let quarters = [], elSource = '';
+async function loadEl(){
+  const from = new Date(Date.now() - 36e5).toISOString();
+  try {
+    const j = await getJSON('https://stromligning.dk/api/prices?priceArea=DK1&supplierId=' + encodeURIComponent('tarm_elværk_net_as')
+      + '&customerGroupId=c&productId=' + encodeURIComponent(product()) + '&from=' + encodeURIComponent(from));
+    quarters = j.prices.map(p => { const s = new Date(p.date), step = p.resolution === '1h' ? 36e5 : 9e5;
+      return {s, e: new Date(s.getTime() + step), v: p.price.total}; });
+    if (!quarters.length) throw new Error('tom');
+    elSource = 'stromligning';
+  } catch (err) { await loadElFallback(); }
+}
+
+// Reserve: spotpris fra elprisenligenu.dk og egen beregning
+async function loadElFallback(){
+  const now = new Date(), tom = new Date(now.getTime() + 864e5), out = [];
+  for (const d of [now, tom]) {
+    const [y, m, dd] = localYMD(d).split('-');
+    try { out.push(...await getJSON(`https://www.elprisenligenu.dk/api/v1/prices/${y}/${m}-${dd}_DK1.json`)); }
+    catch (e) { if (d === now) throw e; }
+  }
+  const add = PRODUCTS[product()][1];
+  quarters = out.map(x => { const s = new Date(x.time_start);
+    return {s, e: new Date(x.time_end), v: (x.DKK_per_kWh + add + tariffFor(s) + energinet(s) + ELAFGIFT) * MOMS}; });
+  elSource = 'reserve';
+}
+
+function hourly(){
+  const now = Date.now(), m = new Map();
+  for (const q of quarters) {
+    if (q.e <= now) continue;
+    const k = Math.floor(q.s.getTime() / 36e5) * 36e5;
+    const h = m.get(k) || {s: new Date(k), sum: 0, n: 0}; h.sum += q.v; h.n++; m.set(k, h);
+  }
+  return [...m.values()].sort((a, b) => a.s - b.s).slice(0, 8).map(h => ({s: h.s, v: h.sum / h.n}));
+}
+
+function renderEl(){
+  const now = Date.now();
+  const cur = quarters.find(q => q.s <= now && q.e > now);
+  const rows = hourly();
+  if (!rows.length || !cur) { $('el-bars').innerHTML = ''; return; }
+  const vals = rows.map(r => r.v);
+  const mn = Math.min(...vals), mx = Math.max(...vals), span = mx - mn || 1;
+  const low = vals.indexOf(mn);
+  $('el-now').innerHTML = `${kr(cur.v)}<span class="unit">kr/kWh</span>`;
+  $('el-sum').textContent = (rows.length > 1
+    ? `Billigst de næste ${rows.length} timer: kl. ${hm(rows[low].s)} (${kr(mn)} kr). Dyrest: ${kr(mx)} kr.`
+    : 'Flere priser kommer omkring kl. 13.')
+    + ` ${PRODUCTS[product()][0]} og Tarm Elværk Net.` + (elSource === 'reserve' ? ' (Beregnet, Strømligning svarede ikke.)' : '');
+  $('el-bars').innerHTML = rows.map((r, i) => {
+    const w = 18 + 82 * (vals[i] / mx);
+    return `<li class="${i === 0 ? 'now' : ''}"><span class="t">${i === 0 ? 'Nu' : esc(hm(r.s))}</span><span class="track"><span class="fill" style="display:block;width:${w.toFixed(1)}%;background:${scale((vals[i] - mn) / span)}"></span></span><span class="p">${kr(vals[i])} kr</span></li>`;
+  }).join('');
+}
+
+const WMO = c => c === 0 ? ['sun', 'Klart'] : c <= 2 ? ['part', c === 1 ? 'Mest klart' : 'Let skyet'] : c === 3 ? ['cloud', 'Overskyet']
+  : c <= 48 ? ['fog', 'Tåge'] : c <= 57 ? ['rain', 'Støvregn'] : c <= 67 ? ['rain', 'Regn'] : c <= 77 ? ['snow', 'Sne']
+  : c <= 82 ? ['rain', 'Regnbyger'] : c <= 86 ? ['snow', 'Snebyger'] : ['storm', 'Torden'];
+function icon(kind, day = true){
+  const sun = day ? '<circle cx="24" cy="22" r="9" fill="#f7e463"/><g stroke="#f7e463" stroke-width="3" stroke-linecap="round"><path d="M24 4v5M24 35v5M6 22h5M37 22h5M11 9l3.5 3.5M33.5 31.5 37 35M37 9l-3.5 3.5M14.5 31.5 11 35"/></g>'
+    : '<path d="M30 8a14 14 0 1 0 10 20 12 12 0 0 1-10-20z" fill="#d9defa"/>';
+  const cloud = (f = '#cdd5f5', y = 0) => `<path d="M14 ${38 + y}h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 7 7 0 0 0-1 18z" fill="${f}"/>`;
+  const drops = '<g stroke="#4fc1c6" stroke-width="3" stroke-linecap="round"><path d="M17 40l-2 5M25 40l-2 5M33 40l-2 5"/></g>';
+  const flakes = '<g fill="#fff"><circle cx="16" cy="43" r="2"/><circle cx="24" cy="45" r="2"/><circle cx="32" cy="43" r="2"/></g>';
+  const map = {
+    sun: sun,
+    part: `<g transform="translate(-6 -6) scale(.8)">${sun}</g>${cloud('#cdd5f5', 2)}`,
+    cloud: cloud('#aab4e0', -4) + cloud('#cdd5f5', 2),
+    fog: '<g stroke="#cdd5f5" stroke-width="3.5" stroke-linecap="round"><path d="M8 18h32M5 26h38M10 34h30"/></g>',
+    rain: cloud('#aab4e0', -6) + drops,
+    snow: cloud('#cdd5f5', -6) + flakes,
+    storm: cloud('#8f9acc', -6) + '<path d="M26 30l-6 9h6l-3 8 9-11h-6l3-6z" fill="#f7e463"/>'
+  };
+  return `<svg viewBox="0 0 48 48" aria-hidden="true">${map[kind]}</svg>`;
+}
+const DIR = d => ['N', 'NØ', 'Ø', 'SØ', 'S', 'SV', 'V', 'NV'][Math.round(d / 45) % 8];
+
+async function loadWx(){
+  const q = new URLSearchParams({latitude: LAT, longitude: LON, timezone: TZ, wind_speed_unit: 'ms', forecast_days: 6, models: 'dmi_seamless',
+    current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day',
+    hourly: 'temperature_2m,weather_code,precipitation,is_day',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum'});
+  const w = await getJSON('https://api.open-meteo.com/v1/forecast?' + q);
+  const c = w.current, [k, txt] = WMO(c.weather_code);
+  $('wx-icon').innerHTML = icon(k, c.is_day);
+  $('wx-temp').innerHTML = `${Math.round(c.temperature_2m)}°<span class="unit">føles ${Math.round(c.apparent_temperature)}°</span>`;
+  $('wx-desc').textContent = `${txt}. Vind ${Math.round(c.wind_speed_10m)} m/s fra ${DIR(c.wind_direction_10m)}, stød ${Math.round(c.wind_gusts_10m)} m/s`;
+  const nowKey = c.time.slice(0, 13);
+  let i = w.hourly.time.findIndex(t => t.slice(0, 13) === nowKey) + 1;
+  const hrs = [];
+  for (let n = 0; n < 6 && i < w.hourly.time.length; n++, i++) hrs.push(i);
+  $('wx-hours').innerHTML = hrs.map(j => {
+    const p = w.hourly.precipitation[j];
+    return `<div><span class="h">${esc(w.hourly.time[j].slice(11, 13))}</span>${icon(WMO(w.hourly.weather_code[j])[0], w.hourly.is_day[j])}<b>${Math.round(w.hourly.temperature_2m[j])}°</b><span class="rain">${p > 0 ? kr(p, 1) + ' mm' : '&nbsp;'}</span></div>`;
+  }).join('');
+  const lo = Math.min(...w.daily.temperature_2m_min), hi = Math.max(...w.daily.temperature_2m_max), sp = hi - lo || 1;
+  $('wx-days').innerHTML = w.daily.time.slice(0, 5).map((t, j) => {
+    const name = j === 0 ? 'I dag' : new Intl.DateTimeFormat('da-DK', {weekday: 'short'}).format(new Date(t + 'T12:00:00')).replace('.', '');
+    const a = w.daily.temperature_2m_min[j], b = w.daily.temperature_2m_max[j];
+    const l = (a - lo) / sp * 100, r = (b - lo) / sp * 100;
+    return `<div><span>${esc(name)}</span>${icon(WMO(w.daily.weather_code[j])[0])}<span style="position:relative;height:6px"><span class="rng" style="position:absolute;left:${l.toFixed(0)}%;width:${Math.max(4, r - l).toFixed(0)}%;height:6px"></span></span><span>${Math.round(a)}° / <b>${Math.round(b)}°</b></span></div>`;
+  }).join('');
+}
+
+async function loadData(){
+  const d = await getJSON('data.json?t=' + Date.now());
+  if (Array.isArray(d.nettarif) && d.nettarif.length) tariffs = d.nettarif;
+  const st = (d.benzin || [])[0];
+  if (!st) throw new Error('ingen benzinpris');
+  const p = st.priser || {};
+  $('fu-now').innerHTML = `${kr(+p['Blyfri 95'])}<span class="unit">kr/l</span>`;
+  const t = st.opdateret ? new Date(st.opdateret) : null;
+  $('fu-st').textContent = `${st.station}, ${st.by}` + (t ? `. Pris fra ${new Intl.DateTimeFormat('da-DK', {timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}).format(t).replace(/(\d{2})\.(\d{2})$/, '$1:$2')}` : '');
+  $('fu-list').innerHTML = Object.entries(p).filter(([n]) => n !== 'Blyfri 95')
+    .map(([n, v]) => `<span>${esc(n)}</span><span>${kr(+v)} kr/l</span>`).join('');
+}
+
+async function run(fn, errId){
+  try { await fn(); $(errId).hidden = true; return true; }
+  catch (e) { $(errId).hidden = false; $(errId).textContent = 'Kunne ikke hente lige nu. Prøver igen om et kvarter.'; return false; }
+}
+
+let last = 0, timer;
+async function refreshAll(){
+  last = Date.now();
+  $('refresh').disabled = true;
+  await Promise.all([run(loadData, 'fu-err'), run(loadEl, 'el-err'), run(loadWx, 'wx-err')]);
+  renderEl();
+  $('upd').textContent = 'Opdateret kl. ' + hm(new Date());
+  $('refresh').disabled = false;
+  clearTimeout(timer);
+  const q = 9e5, wait = q - (Date.now() % q) + 20000; // lige efter næste kvarter
+  timer = setTimeout(refreshAll, wait);
+}
+
+function tick(){
+  const n = new Date();
+  $('clock').textContent = hm(n);
+  $('date').textContent = new Intl.DateTimeFormat('da-DK', {timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long'}).format(n);
+}
+
+$('s-prod').value = product();
+$('s-prod').addEventListener('change', async e => { store.set('product', e.target.value); await run(loadEl, 'el-err'); renderEl(); });
+$('refresh').addEventListener('click', refreshAll);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 9e5) refreshAll(); });
+window.addEventListener('pageshow', e => { if (e.persisted) refreshAll(); });
+setInterval(tick, 1000);
+setInterval(() => { if (spot.length) renderEl(); }, 60000); // ny time = ny "nu"-pris
+tick();
+refreshAll();
+}
+</script>
+</body>
+</html>

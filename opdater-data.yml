@@ -1,0 +1,32 @@
+name: Opdater benzinpris og nettarif
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # hvert kvarter (GitHub kan forsinke lidt)
+  workflow_dispatch:          # kan også startes manuelt fra fanen Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: opdater-data
+  cancel-in-progress: false
+
+jobs:
+  opdater:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hent data
+        run: python3 scripts/update.py
+      - name: Gem hvis ændret
+        run: |
+          if git diff --quiet -- data.json; then
+            echo "Intet nyt"
+          else
+            git config user.name "tarm-tavle-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add data.json
+            git commit -m "Opdater data $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push
+          fi
