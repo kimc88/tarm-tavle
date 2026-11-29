@@ -132,7 +132,7 @@ a{color:var(--c2)}
       <label>Elprodukt <select id="s-prod"><option value="samstrom_ren_spot">Samstrøm REN SPOT</option><option value="samstrom_ren_spot-klimavenlig">Samstrøm REN SPOT Grøn profil</option><option value="samstrom_ren_spar">Samstrøm REN SPAR</option><option value="samstrom_ren_spar-klimavenlig">Samstrøm REN SPAR Grøn profil</option></select></label>
     </div>
     <p>Elprisen er den fulde pris pr. kWh for en husstand (C-kunde) i Tarm Elværk Nets område: spotpris (DK1), elselskabets tillæg, Tarm Elværk Nets nettarif, Energinets tariffer, elafgift og 25 % moms. Faste abonnementer pr. måned er ikke med, da de ikke afhænger af, hvornår strømmen bruges. Søjlerne viser timens gennemsnit; det store tal er det aktuelle kvarter.</p>
-    <p>Kilder: <a href="https://stromligning.dk">Strømligning</a> (fuld elpris), <a href="https://www.elprisenligenu.dk">elprisenligenu.dk</a> og <a href="https://www.energidataservice.dk">Energi Data Service</a> (reserve), <a href="https://www.ok.dk">OK</a> (benzin, OK Skjern), <a href="https://finance.yahoo.com">Yahoo Finance</a> (aktiekurser, ca. 15 min. forsinket), <a href="https://open-meteo.com">Open-Meteo</a> med DMI's HARMONIE-model (vejr).</p>
+    <p>Kilder: <a href="https://stromligning.dk">Strømligning</a> (fuld elpris), <a href="https://www.elprisenligenu.dk">elprisenligenu.dk</a> og <a href="https://www.energidataservice.dk">Energi Data Service</a> (reserve), <a href="https://www.ok.dk">OK</a> (benzin, OK Skjern), <a href="https://finance.yahoo.com">Yahoo Finance</a> (aktiekurser, ca. 15 min. forsinket), hentet live via en Cloudflare Worker, <a href="https://open-meteo.com">Open-Meteo</a> med DMI's HARMONIE-model (vejr).</p>
   </details>
 </div>
 
@@ -140,6 +140,7 @@ a{color:var(--c2)}
 {
 const TZ = 'Europe/Copenhagen';
 const LAT = 55.80, LON = 8.49;
+const WORKER = 'https://tarm-tavle.kimchristensen25.workers.dev/';
 const MOMS = 1.25, ELAFGIFT = 0.008;
 const energinet = d => d.getFullYear() >= 2027 ? 0.105 : 0.115;
 let tariffs = [
@@ -289,7 +290,13 @@ async function loadWx(){
 }
 
 async function loadData(){
-  const d = await getJSON('data.json?t=' + Date.now());
+  // Benzin og aktier hentes live via Cloudflare-workeren; data.json (GitHub) er reserve og giver nettariffen
+  const [gh, wk] = await Promise.allSettled([getJSON('data.json?t=' + Date.now()), getJSON(WORKER)]);
+  const d = gh.status === 'fulfilled' ? gh.value : {};
+  if (wk.status === 'fulfilled') {
+    if (wk.value.benzin && wk.value.benzin.length) d.benzin = wk.value.benzin;
+    if (wk.value.aktier && wk.value.aktier.length) d.aktier = wk.value.aktier;
+  }
   if (Array.isArray(d.nettarif) && d.nettarif.length) tariffs = d.nettarif;
   const st = (d.benzin || [])[0];
   renderStocks(d.aktier || []); $('ak-err').hidden = true;
