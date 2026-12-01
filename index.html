@@ -18,7 +18,7 @@
 <style>
 /* VOICE  rolig infotavle til køkkenbordet: tre tal, læsbare på afstand
    IDEA   en vejrkort-tavle: farveskalaen kold→varm bærer både elpris og temperatur
-   PICTURE elprisens næste 8 timer som brede farvede søjler, nu-prisen stor
+   PICTURE elprisens næste 12 timer som brede farvede søjler, nu-prisen stor
    COLOUR+TYPE navy grund, skala blå→turkis→gul→rød; Red Hat Display 800 + Red Hat Text
    LAYOUT iPad: elpris bred til venstre, vejr og benzin stablet til højre; telefon: én kolonne */
 :root{--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1ff;--dim:#a9b3dd;--c1:#3b4fd8;--c2:#4fc1c6;--c3:#f7e463;--c4:#e8452c;color-scheme:dark}
@@ -76,7 +76,7 @@ input,select{font:16px "Red Hat Text",sans-serif;color:var(--ink);background:var
 input[type=number]{width:6.5em}
 a{color:var(--c2)}
 .skel{opacity:.55}
-@media(min-width:821px){.track{height:44px}.bars{gap:10px}}
+@media(min-width:821px){.track{height:36px}.bars{gap:8px}}
 @media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){header>div:last-child{text-align:left!important;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}header>div:last-child .meta{justify-content:flex-end}}
 @media(max-width:420px){.bars li{grid-template-columns:3.9em minmax(0,1fr) 4.9em;gap:8px}.hours{grid-template-columns:repeat(4,minmax(0,1fr))}.hours>div:nth-child(n+5){display:none}.stock{grid-template-columns:minmax(0,1fr) 60px auto;gap:10px}.stock svg{width:60px}.stock .v b{font-size:19px}}
@@ -94,7 +94,7 @@ a{color:var(--c2)}
     <section class="card" aria-labelledby="el-h">
       <h2 id="el-h">Elpris nu, alt inkluderet</h2>
       <div class="big" id="el-now">–<span class="unit">kr/kWh</span></div>
-      <p class="sub" id="el-sum">Næste 8 timer, Tarm Elværk</p>
+      <p class="sub" id="el-sum">Næste 12 timer, Tarm Elværk</p>
       <ul class="bars" id="el-bars"></ul>
       <div class="legend"><span>Billig</span><i></i><span>Dyr</span></div>
       <div class="err" id="el-err" hidden></div>
@@ -218,7 +218,7 @@ function hourly(){
     const k = Math.floor(q.s.getTime() / 36e5) * 36e5;
     const h = m.get(k) || {s: new Date(k), sum: 0, n: 0}; h.sum += q.v; h.n++; m.set(k, h);
   }
-  return [...m.values()].sort((a, b) => a.s - b.s).slice(0, 8).map(h => ({s: h.s, v: h.sum / h.n}));
+  return [...m.values()].sort((a, b) => a.s - b.s).slice(0, 12).map(h => ({s: h.s, v: h.sum / h.n}));
 }
 
 function renderEl(){
