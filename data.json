@@ -3,11 +3,11 @@
   {
    "station": "OK Farverivej 7",
    "by": "Skjern",
-   "opdateret": "2026-12-31T03:55:52.530146+01:00",
+   "opdateret": "2026-12-31T11:27:46.0906926+01:00",
    "priser": {
-    "Blyfri 95": 13.49,
-    "Diesel": 14.19,
-    "Oktan 100": 15.99
+    "Blyfri 95": 13.61,
+    "Diesel": 14.29,
+    "Oktan 100": 16.11
    },
    "kilde": "OK"
   }
@@ -284,7 +284,7 @@
    ]
   }
  ],
- "hentet": "2026-12-31T02:58:08+00:00",
+ "hentet": "2026-12-31T10:30:01+00:00",
  "aktier": [
   {
    "navn": "Ringkjøbing Landbobank",
